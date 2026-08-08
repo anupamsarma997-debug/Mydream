@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    
+    <!-- Outer AR bounding corners -->
+    <path
+        android:strokeColor="#00E676"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000"
+        android:pathData="M34,42 L34,34 L42,34 M66,34 L74,34 L74,42 M74,66 L74,74 L66,74 M42,74 L34,74 L34,66" />
+        
+    <!-- Center Target Circle -->
+    <path
+        android:strokeColor="#00E676"
+        android:strokeWidth="2"
+        android:fillColor="#00000000"
+        android:pathData="M54,54 m-12,0 a12,12 0 1,0 24,0 a12,12 0 1,0 -24,0" />
+
+    <!-- Inner Core Dot -->
+    <path
+        android:fillColor="#00E676"
+        android:pathData="M54,54 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
+
+    <!-- Crosshair ticks -->
+    <path
+        android:strokeColor="#00E676"
+        android:strokeWidth="2.5"
+        android:strokeLineCap="round"
+        android:pathData="M54,30 L54,38 M54,70 L54,78 M30,54 L38,54 M70,54 L78,54" />
+
+    <!-- Warning indicator accent -->
+    <path
+        android:fillColor="#FF3D00"
+        android:pathData="M70,30 L76,30 L76,36 Z" />
+</vector>

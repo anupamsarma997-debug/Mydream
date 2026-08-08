@@ -1,0 +1,6 @@
+{
+  "name": "AR Task Monitor",
+  "description": "AR real-time physical task monitoring, hazard detection, and repair guidance powered by Gemini Vision.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
