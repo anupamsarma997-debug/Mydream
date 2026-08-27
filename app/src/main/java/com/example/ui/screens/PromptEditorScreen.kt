@@ -16,12 +16,15 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.model.AppLanguage
+import com.example.data.model.LanguageStrings
 import com.example.ui.theme.*
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PromptEditorScreen(
     currentInstruction: String,
+    language: AppLanguage = AppLanguage.ENGLISH,
     onSaveInstruction: (String) -> Unit,
     onResetInstruction: () -> Unit,
     onNavigateBack: () -> Unit
@@ -31,7 +34,7 @@ fun PromptEditorScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("SYSTEM INSTRUCTIONS", fontWeight = FontWeight.Bold, fontSize = 16.sp) },
+                title = { Text(LanguageStrings.getSystemPromptTitle(language), fontWeight = FontWeight.Bold, fontSize = 16.sp) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(Icons.Default.ArrowBack, contentDescription = "Back")
@@ -39,7 +42,7 @@ fun PromptEditorScreen(
                 },
                 actions = {
                     TextButton(onClick = { onResetInstruction() }) {
-                        Text("Reset", color = ElectricAmber)
+                        Text(LanguageStrings.getResetButton(language), color = ElectricAmber)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -76,7 +79,7 @@ fun PromptEditorScreen(
                         modifier = Modifier.size(24.dp)
                     )
                     Text(
-                        text = "This System Instruction configures Gemini 3.5 Flash for physical task monitoring, hazard detection, and structured JSON output.",
+                        text = LanguageStrings.getSystemPromptExplainer(language),
                         fontSize = 12.sp,
                         color = IndustrialTextPrimary
                     )
@@ -84,7 +87,7 @@ fun PromptEditorScreen(
             }
 
             Text(
-                text = "SYSTEM PROMPT CONFIGURATION",
+                text = LanguageStrings.getSystemPromptHeader(language),
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold,
                 color = NeonCyan
@@ -120,7 +123,7 @@ fun PromptEditorScreen(
             ) {
                 Icon(Icons.Default.Save, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("SAVE SYSTEM INSTRUCTIONS", fontWeight = FontWeight.Bold)
+                Text(LanguageStrings.getSavePromptButton(language), fontWeight = FontWeight.Bold)
             }
         }
     }

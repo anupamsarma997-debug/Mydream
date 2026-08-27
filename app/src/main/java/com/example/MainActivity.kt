@@ -39,8 +39,10 @@ class MainActivity : ComponentActivity() {
                 val currentBitmap by viewModel.currentBitmap.collectAsStateWithLifecycle()
                 val currentReport by viewModel.currentReport.collectAsStateWithLifecycle()
                 val selectedPreset by viewModel.selectedPreset.collectAsStateWithLifecycle()
+                val availablePresets by viewModel.availablePresets.collectAsStateWithLifecycle()
                 val isAnalyzing by viewModel.isAnalyzing.collectAsStateWithLifecycle()
                 val isSpeaking by viewModel.isSpeaking.collectAsStateWithLifecycle()
+                val currentLanguage by viewModel.currentLanguage.collectAsStateWithLifecycle()
                 val systemInstruction by viewModel.systemInstruction.collectAsStateWithLifecycle()
                 val historyLogs by viewModel.historyLogs.collectAsStateWithLifecycle()
 
@@ -75,14 +77,20 @@ class MainActivity : ComponentActivity() {
                                 currentBitmap = currentBitmap,
                                 currentReport = currentReport,
                                 selectedPreset = selectedPreset,
+                                availablePresets = availablePresets,
                                 isAnalyzing = isAnalyzing,
                                 isSpeaking = isSpeaking,
+                                currentLanguage = currentLanguage,
+                                onLanguageChanged = { viewModel.setLanguage(it) },
                                 onPresetSelected = { viewModel.selectPreset(it) },
+                                onAddCustomAppliance = { title, cat, desc, issue, isHazard ->
+                                    viewModel.addCustomAppliance(title, cat, desc, issue, isHazard)
+                                },
                                 onPhotoCaptured = { viewModel.setCapturedBitmap(it) },
                                 onAnalyzeImage = { viewModel.analyzeCurrentImage() },
                                 onToggleSpeech = { viewModel.toggleSpeech() },
                                 onSaveReport = { viewModel.saveCurrentReportToHistory() },
-                                onResetScan = { viewModel.selectPreset(selectedPreset ?: com.example.data.model.SampleInspectionPreset.SAMPLES[0]) },
+                                onResetScan = { viewModel.selectPreset(selectedPreset ?: availablePresets.firstOrNull() ?: com.example.data.model.SampleInspectionPreset.SAMPLES[0]) },
                                 onNavigateToPromptEditor = { navController.navigate("prompt_editor") },
                                 onNavigateToHistory = { navController.navigate("history") }
                             )
@@ -91,6 +99,7 @@ class MainActivity : ComponentActivity() {
                         composable("history") {
                             HistoryScreen(
                                 logs = historyLogs,
+                                language = currentLanguage,
                                 onSelectReport = { report ->
                                     viewModel.openSavedReport(report)
                                     navController.popBackStack()
@@ -103,6 +112,7 @@ class MainActivity : ComponentActivity() {
                         composable("prompt_editor") {
                             PromptEditorScreen(
                                 currentInstruction = systemInstruction,
+                                language = currentLanguage,
                                 onSaveInstruction = { newPrompt ->
                                     viewModel.updateSystemInstruction(newPrompt)
                                     navController.popBackStack()

@@ -30,7 +30,8 @@ fun ArCanvasOverlay(
     targetCoordinates: NormalizedBoundingBox?,
     identifiedComponent: String,
     isHazard: Boolean,
-    isScanning: Boolean = false
+    isScanning: Boolean = false,
+    language: com.example.data.model.AppLanguage = com.example.data.model.AppLanguage.ENGLISH
 ) {
     // Pulse animation for hazard / target highlight
     val infiniteTransition = rememberInfiniteTransition(label = "ArPulse")
@@ -188,7 +189,7 @@ fun ArCanvasOverlay(
                     isFakeBoldText = true
                 }
 
-                val labelText = "TARGET: ${identifiedComponent.uppercase()}"
+                val labelText = com.example.data.model.LanguageStrings.getTargetBadgeLabel(language, identifiedComponent)
                 val textBounds = android.graphics.Rect()
                 textPaint.getTextBounds(labelText, 0, labelText.length, textBounds)
 

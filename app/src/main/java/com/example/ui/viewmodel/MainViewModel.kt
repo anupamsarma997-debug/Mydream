@@ -14,7 +14,9 @@ import androidx.lifecycle.viewModelScope
 import com.example.data.local.AppDatabase
 import com.example.data.local.DiagnosticEntity
 import com.example.data.local.DiagnosticRepository
+import com.example.data.model.AppLanguage
 import com.example.data.model.DiagnosticReport
+import com.example.data.model.LanguageStrings
 import com.example.data.model.NormalizedBoundingBox
 import com.example.data.model.SampleInspectionPreset
 import com.example.data.remote.GeminiApiService
@@ -34,6 +36,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application), T
     private val database = AppDatabase.getDatabase(application)
     private val repository = DiagnosticRepository(database.diagnosticDao())
 
+    // Active Application Language (Multi-language Support)
+    private val _currentLanguage = MutableStateFlow(AppLanguage.ENGLISH)
+    val currentLanguage: StateFlow<AppLanguage> = _currentLanguage.asStateFlow()
+
     // Active image bitmap being displayed in AR scanner
     private val _currentBitmap = MutableStateFlow<Bitmap?>(null)
     val currentBitmap: StateFlow<Bitmap?> = _currentBitmap.asStateFlow()
@@ -41,6 +47,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application), T
     // Active diagnostic report
     private val _currentReport = MutableStateFlow<DiagnosticReport?>(null)
     val currentReport: StateFlow<DiagnosticReport?> = _currentReport.asStateFlow()
+
+    // List of active appliance & hardware presets (including user added ones)
+    private val _availablePresets = MutableStateFlow<List<SampleInspectionPreset>>(SampleInspectionPreset.SAMPLES)
+    val availablePresets: StateFlow<List<SampleInspectionPreset>> = _availablePresets.asStateFlow()
 
     // Active selected preset (if any)
     private val _selectedPreset = MutableStateFlow<SampleInspectionPreset?>(null)
@@ -76,6 +86,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application), T
     }
 
     private var tts: TextToSpeech? = null
+    private var isTtsInitialized = false
 
     init {
         tts = TextToSpeech(application, this)
@@ -85,14 +96,81 @@ class MainViewModel(application: Application) : AndroidViewModel(application), T
 
     override fun onInit(status: Int) {
         if (status == TextToSpeech.SUCCESS) {
-            tts?.language = Locale.US
+            isTtsInitialized = true
+            tts?.language = _currentLanguage.value.locale
         }
+    }
+
+    fun setLanguage(language: AppLanguage) {
+        stopSpeech()
+        _currentLanguage.value = language
+        try {
+            if (isTtsInitialized) {
+                val result = tts?.setLanguage(language.locale)
+                if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
+                    Log.w("MainViewModel", "TTS locale ${language.locale} may lack offline assets; fallback handled.")
+                }
+            }
+        } catch (e: Exception) {
+            Log.e("MainViewModel", "Error setting TTS language", e)
+        }
+
+        // If a preset is currently active, update its report to the selected language
+        val currentPreset = _selectedPreset.value
+        if (currentPreset != null) {
+            _currentReport.value = LanguageStrings.getLocalizedReportForPreset(
+                presetId = currentPreset.id,
+                language = language,
+                fallbackReport = currentPreset.mockReport
+            )
+        }
+
+        _infoMessage.value = LanguageStrings.getLanguageSetMsg(language)
+    }
+
+    fun addCustomAppliance(
+        title: String,
+        category: String,
+        description: String,
+        issue: String,
+        isHazard: Boolean = true
+    ) {
+        val newId = "custom_${System.currentTimeMillis()}"
+        val newPreset = SampleInspectionPreset(
+            id = newId,
+            title = title,
+            category = category,
+            description = description.ifBlank { "Custom inspection target: $title" },
+            mockReport = DiagnosticReport(
+                safetyStatus = if (isHazard) "HAZARD DETECTED - STOP" else "Safe to proceed",
+                identifiedComponent = "$title ($category Module)",
+                issueDetected = issue.ifBlank { "Operational anomaly detected during multi-point diagnostics." },
+                targetCoordinates = NormalizedBoundingBox(yMin = 250f, xMin = 250f, yMax = 750f, xMax = 750f),
+                requiredTools = listOf("Multimeter / Tester", "Insulated Screwdriver", "Safety Gloves"),
+                stepByStepFix = listOf(
+                    "Step 1: Isolate and unplug $title from mains power source.",
+                    "Step 2: Inspect outer casing, terminals, and power cord for visible wear or burns.",
+                    "Step 3: Conduct continuity and insulation resistance testing across power terminals.",
+                    "Step 4: Clean contacts, replace malfunctioning sub-assembly, or reset thermal breaker.",
+                    "Step 5: Perform dry-run test under supervisor observation before closing housing."
+                ),
+                criticalWarning = if (isHazard) "ELECTRICAL / THERMAL SAFETY: Ensure device is disconnected from power supply before physical servicing." else ""
+            )
+        )
+
+        _availablePresets.value = listOf(newPreset) + _availablePresets.value
+        selectPreset(newPreset)
+        _infoMessage.value = LanguageStrings.getAddedApplianceMsg(_currentLanguage.value, title)
     }
 
     fun selectPreset(preset: SampleInspectionPreset) {
         stopSpeech()
         _selectedPreset.value = preset
-        _currentReport.value = preset.mockReport
+        _currentReport.value = LanguageStrings.getLocalizedReportForPreset(
+            presetId = preset.id,
+            language = _currentLanguage.value,
+            fallbackReport = preset.mockReport
+        )
 
         // Generate synthetic image for preset canvas if bitmap not present
         val presetBmp = generatePresetBitmap(preset)
@@ -112,7 +190,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application), T
     fun analyzeCurrentImage(customPrompt: String = "Analyze this physical task, machine component, or electrical circuit.") {
         val bmp = _currentBitmap.value
         if (bmp == null) {
-            _errorMessage.value = "No image available to analyze."
+            _errorMessage.value = LanguageStrings.getNoImageMsg(_currentLanguage.value)
             return
         }
 
@@ -120,16 +198,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application), T
         _isAnalyzing.value = true
         _errorMessage.value = null
 
+        val lang = _currentLanguage.value
+        val langDescriptor = "${lang.displayName} (${lang.nativeName})"
+
         viewModelScope.launch {
             try {
                 val base64Jpeg = bitmapToBase64(bmp)
                 val report = geminiRepository.analyzeImage(
                     base64Jpeg = base64Jpeg,
                     userPrompt = customPrompt,
-                    customSystemInstruction = _systemInstruction.value
+                    customSystemInstruction = _systemInstruction.value,
+                    languageName = langDescriptor
                 )
                 _currentReport.value = report
-                _infoMessage.value = "Analysis complete: ${report.safetyStatus}"
+                _infoMessage.value = LanguageStrings.getAnalysisCompleteMsg(lang, report.safetyStatus)
             } catch (e: Exception) {
                 _errorMessage.value = e.message ?: "Failed to analyze image."
                 Log.e("MainViewModel", "Analysis error", e)
@@ -141,12 +223,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application), T
 
     fun updateSystemInstruction(newInstruction: String) {
         _systemInstruction.value = newInstruction
-        _infoMessage.value = "System Instructions updated successfully!"
+        _infoMessage.value = LanguageStrings.getSystemPromptUpdatedMsg(_currentLanguage.value)
     }
 
     fun resetSystemInstruction() {
         _systemInstruction.value = GeminiApiService.DEFAULT_SYSTEM_INSTRUCTION
-        _infoMessage.value = "System Instructions reset to default."
+        _infoMessage.value = LanguageStrings.getSystemPromptResetMsg(_currentLanguage.value)
     }
 
     fun toggleSpeech() {
@@ -154,16 +236,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application), T
         if (_isSpeaking.value) {
             stopSpeech()
         } else {
+            val lang = _currentLanguage.value
+            try {
+                tts?.language = lang.locale
+            } catch (e: Exception) {
+                Log.w("MainViewModel", "Error applying TTS locale", e)
+            }
+
             val textToRead = buildString {
-                append("Safety status: ${report.safetyStatus}. ")
-                append("Component identified: ${report.identifiedComponent}. ")
-                append("Issue: ${report.issueDetected}. ")
+                append("${LanguageStrings.getSpeechSafetyLabel(lang)}: ${report.safetyStatus}. ")
+                append("${LanguageStrings.getSpeechComponentLabel(lang)}: ${report.identifiedComponent}. ")
+                append("${LanguageStrings.getSpeechIssueLabel(lang)}: ${report.issueDetected}. ")
                 if (report.criticalWarning.isNotBlank()) {
-                    append("Warning: ${report.criticalWarning}. ")
+                    append("${LanguageStrings.getSpeechWarningLabel(lang)}: ${report.criticalWarning}. ")
                 }
-                append("Step-by-step fix: ")
-                report.stepByStepFix.forEach { step ->
-                    append("$step. ")
+                append("${LanguageStrings.getSpeechStepsLabel(lang)}: ")
+                report.stepByStepFix.forEachIndexed { idx, step ->
+                    append("${idx + 1}. $step. ")
                 }
             }
             tts?.speak(textToRead, TextToSpeech.QUEUE_FLUSH, null, "AR_VOICE")
@@ -181,7 +270,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application), T
         viewModelScope.launch {
             try {
                 repository.saveReport(report)
-                _infoMessage.value = "Inspection report saved to History!"
+                _infoMessage.value = LanguageStrings.getSavedToHistoryMsg(_currentLanguage.value)
             } catch (e: Exception) {
                 _errorMessage.value = "Failed to save report: ${e.message}"
             }
@@ -191,7 +280,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application), T
     fun deleteHistoryLog(id: Long) {
         viewModelScope.launch {
             repository.deleteLog(id)
-            _infoMessage.value = "Log deleted from history."
+            _infoMessage.value = LanguageStrings.getDeletedFromHistoryMsg(_currentLanguage.value)
         }
     }
 
@@ -235,6 +324,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application), T
             color = when (preset.category) {
                 "Automotive" -> Color.parseColor("#3B82F6")
                 "Electrical" -> Color.parseColor("#EAB308")
+                "Appliance" -> Color.parseColor("#06B6D4") // Cyan
+                "Electronic" -> Color.parseColor("#A855F7") // Purple
                 else -> Color.parseColor("#10B981")
             }
             style = Paint.Style.STROKE

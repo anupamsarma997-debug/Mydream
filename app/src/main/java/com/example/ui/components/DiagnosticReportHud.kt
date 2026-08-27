@@ -22,12 +22,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.model.AppLanguage
 import com.example.data.model.DiagnosticReport
+import com.example.data.model.LanguageStrings
 import com.example.ui.theme.*
 
 @Composable
 fun DiagnosticReportHud(
     report: DiagnosticReport,
+    language: AppLanguage = AppLanguage.ENGLISH,
     isSpeaking: Boolean = false,
     onToggleSpeech: () -> Unit,
     onSaveReport: () -> Unit,
@@ -202,7 +205,7 @@ fun DiagnosticReportHud(
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Text(
-                                    text = "SAFETY WARNING",
+                                    text = LanguageStrings.getCriticalWarning(language),
                                     color = DangerRed,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 12.sp
@@ -232,7 +235,7 @@ fun DiagnosticReportHud(
             if (report.requiredTools.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    text = "REQUIRED TOOLS",
+                    text = LanguageStrings.getRequiredTools(language),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     color = NeonCyan
@@ -273,13 +276,13 @@ fun DiagnosticReportHud(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "STEP-BY-STEP REPAIR GUIDANCE",
+                    text = LanguageStrings.getStepByStepFix(language),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     color = CyberGreen
                 )
                 Text(
-                    text = "$completedCount/$totalSteps COMPLETED",
+                    text = LanguageStrings.getCompletedStepsText(language, completedCount, totalSteps),
                     fontSize = 11.sp,
                     color = IndustrialTextSecondary,
                     fontWeight = FontWeight.Bold

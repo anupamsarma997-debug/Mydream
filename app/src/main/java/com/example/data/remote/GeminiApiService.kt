@@ -56,7 +56,8 @@ class GeminiApiService {
     suspend fun analyzeImageWithGemini(
         base64Jpeg: String,
         userPrompt: String = "Analyze this physical equipment or component for hazards, component status, and AR overlay coordinates.",
-        customSystemInstruction: String? = null
+        customSystemInstruction: String? = null,
+        languageName: String? = null
     ): String = withContext(Dispatchers.IO) {
         val apiKey = try {
             BuildConfig.GEMINI_API_KEY
@@ -70,7 +71,12 @@ class GeminiApiService {
 
         val url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=$apiKey"
 
-        val activeSystemPrompt = customSystemInstruction ?: DEFAULT_SYSTEM_INSTRUCTION
+        val baseSystemPrompt = customSystemInstruction ?: DEFAULT_SYSTEM_INSTRUCTION
+        val activeSystemPrompt = if (!languageName.isNullOrBlank() && !languageName.equals("English", ignoreCase = true)) {
+            "$baseSystemPrompt\n\nIMPORTANT LANGUAGE MANDATE: All values in the JSON (identified_component, issue_detected, required_tools, step_by_step_fix, critical_warning, safety_status) MUST be written fluently and accurately in $languageName. Keep all JSON keys in English as defined in the template."
+        } else {
+            baseSystemPrompt
+        }
 
         val rootJson = JSONObject().apply {
             // System instruction

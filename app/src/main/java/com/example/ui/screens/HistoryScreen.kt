@@ -17,7 +17,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.local.DiagnosticEntity
+import com.example.data.model.AppLanguage
 import com.example.data.model.DiagnosticReport
+import com.example.data.model.LanguageStrings
 import com.example.ui.theme.*
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -27,16 +29,17 @@ import java.util.Locale
 @Composable
 fun HistoryScreen(
     logs: List<Pair<DiagnosticEntity, DiagnosticReport>>,
+    language: AppLanguage = AppLanguage.ENGLISH,
     onSelectReport: (DiagnosticReport) -> Unit,
     onDeleteLog: (Long) -> Unit,
     onNavigateBack: () -> Unit
 ) {
-    val dateFormat = SimpleDateFormat("MMM dd, yyyy - HH:mm", Locale.getDefault())
+    val dateFormat = SimpleDateFormat("MMM dd, yyyy - HH:mm", language.locale)
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("INSPECTION HISTORY LOGS", fontWeight = FontWeight.Bold, fontSize = 16.sp) },
+                title = { Text(LanguageStrings.getHistoryTitle(language), fontWeight = FontWeight.Bold, fontSize = 16.sp) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(Icons.Default.ArrowBack, contentDescription = "Back")
@@ -67,7 +70,7 @@ fun HistoryScreen(
                         modifier = Modifier.size(48.dp)
                     )
                     Text(
-                        text = "No saved inspection reports yet.",
+                        text = LanguageStrings.getNoHistoryFound(language),
                         color = IndustrialTextSecondary,
                         fontSize = 14.sp
                     )
@@ -151,7 +154,7 @@ fun HistoryScreen(
                             if (report.requiredTools.isNotEmpty()) {
                                 Spacer(modifier = Modifier.height(8.dp))
                                 Text(
-                                    text = "Tools: " + report.requiredTools.joinToString(", "),
+                                    text = LanguageStrings.getToolsPrefix(language) + report.requiredTools.joinToString(", "),
                                     fontSize = 11.sp,
                                     color = NeonCyan
                                 )

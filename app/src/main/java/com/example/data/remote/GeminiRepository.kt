@@ -10,12 +10,14 @@ class GeminiRepository(private val apiService: GeminiApiService) {
     suspend fun analyzeImage(
         base64Jpeg: String,
         userPrompt: String = "Analyze this physical task, machine component, or electrical circuit.",
-        customSystemInstruction: String? = null
+        customSystemInstruction: String? = null,
+        languageName: String? = null
     ): DiagnosticReport {
         val rawResponseText = apiService.analyzeImageWithGemini(
             base64Jpeg = base64Jpeg,
             userPrompt = userPrompt,
-            customSystemInstruction = customSystemInstruction
+            customSystemInstruction = customSystemInstruction,
+            languageName = languageName
         )
 
         return parseJsonToDiagnosticReport(rawResponseText)
